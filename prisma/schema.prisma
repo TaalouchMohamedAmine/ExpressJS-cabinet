@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum StatusChoice {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum ConsultationStatus {
+  EN_COURS
+  TERMINEE
+  ANNULEE
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  INSURANCE
+  TRANSFER
+}
+
+enum GenderChoice {
+  H
+  F
+}
+
+model Patient {
+  id               Int             @id @default(autoincrement())
+  name             String
+  cin              String          @unique
+  date_naissance   DateTime?
+  phone            String
+  address          String?
+  taille           Float?
+  poids            Float?
+  gender           GenderChoice
+  has_insurance    Boolean         @default(false)
+  historique_medical String?
+  appointments     Appointment[]
+  consultations    Consultation[]
+  billings         Billing[]
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model Appointment {
+  id               Int             @id @default(autoincrement())
+  patient          Patient         @relation(fields: [patientId], references: [id])
+  patientId        Int
+  date_time        DateTime        @default(now())
+  reason           String?
+  status           StatusChoice    @default(PENDING)
+  consultation     Consultation?
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model Consultation {
+  id               Int                    @id @default(autoincrement())
+  patient          Patient                @relation(fields: [patientId], references: [id])
+  patientId        Int
+  appointment      Appointment?           @relation(fields: [appointmentId], references: [id])
+  appointmentId    Int?                   @unique
+  date_consultation DateTime               @default(now())
+  motif            String?
+  diagnostic       String?
+  traitement       String?
+  notes_medicales  String?
+  statut           ConsultationStatus      @default(EN_COURS)
+  billing          Billing?
+
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+}
+
+model Billing {
+  id               Int                    @id @default(autoincrement())
+  patient          Patient                @relation(fields: [patientId], references: [id])
+  patientId        Int
+  consultation     Consultation           @relation(fields: [consultationId], references: [id])
+  consultationId   Int                     @unique
+  total_amount     Float
+  amount_paid      Float                   @default(0)
+  payment_status   PaymentStatus           @default(UNPAID)
+  payment_method   PaymentMethod?
+  insurance_covered Boolean                @default(false)
+  insurance_amount Float?
+  billing_date     DateTime                @default(now())
+  notes            String?
+
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  @@index([billing_date])
+  @@index([payment_status])
+}
